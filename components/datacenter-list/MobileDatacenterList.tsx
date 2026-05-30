@@ -14,6 +14,7 @@ import { LatencyBadge } from '@/components/latency/LatencyBadge';
 import { Datacenter } from '@/types/datacenter';
 import { ChevronDown, ChevronUp, Check, Zap, ExternalLink } from 'lucide-react';
 import { COUNTRY_CONFIGS } from '@/store/mapStore';
+import { useSelectCountry } from '@/hooks/useSelectCountry';
 
 type SortKey = 'name' | 'capacity' | 'pue';
 
@@ -274,8 +275,9 @@ function MobileDatacenterCard({ datacenter, isExpanded, onToggle }: MobileDatace
 // --- Main exported component ---
 
 export function MobileDatacenterList() {
-  const { datacenters } = useDatacenterStore();
-  const { providers, providerTypes, countries, capacityRange, pueRange, renewableOnly, setCountry } = useFilterStore();
+  const { datacenters, isLoading } = useDatacenterStore();
+  const { providers, providerTypes, countries, capacityRange, pueRange, renewableOnly } = useFilterStore();
+  const selectCountry = useSelectCountry();
 
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -345,7 +347,7 @@ export function MobileDatacenterList() {
             return (
               <button
                 key={code}
-                onClick={() => setCountry(code)}
+                onClick={() => selectCountry(code)}
                 className={[
                   'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wide transition-all duration-150',
                   isActive
@@ -372,7 +374,11 @@ export function MobileDatacenterList() {
 
       {/* Scrollable list */}
       <div className="flex-1 overflow-y-auto">
-        {sorted.length === 0 ? (
+        {isLoading && datacenters.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 text-center px-4">
+            <p className="text-sm text-white/35">Loading datacenters…</p>
+          </div>
+        ) : sorted.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center px-4">
             <p className="text-sm text-white/35">No datacenters match</p>
             <p className="text-xs text-white/20 mt-1">Try adjusting your filters</p>

@@ -13,6 +13,7 @@ import { ComparisonFooter } from '@/components/comparison/ComparisonFooter';
 import { LatencyFooter } from '@/components/latency/LatencyFooter';
 import { LatencyCalculator } from '@/components/latency/LatencyCalculator';
 import { useUrlSync } from '@/hooks/useUrlSync';
+import { useDatacenterData } from '@/hooks/useDatacenterData';
 import { useDatacenterStore } from '@/store/datacenterStore';
 import { useComparisonStore } from '@/store/comparisonStore';
 import { useLatencyStore } from '@/store/latencyStore';
@@ -42,6 +43,9 @@ function HomeContent() {
   // Get selected datacenters for latency
   const latencyDatacenters = datacenters.filter(dc => selectedForLatency.includes(dc.id));
   const effectiveLatencyModalOpen = latencyModalOpen && selectedForLatency.length >= 2;
+
+  // Load datacenter + pricing data once, for every layout (desktop map + mobile list)
+  useDatacenterData();
 
   // Sync filters with URL params
   useUrlSync();
