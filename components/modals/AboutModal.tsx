@@ -5,6 +5,7 @@ import { X, Info, Check } from 'lucide-react';
 import { useDatacenterStore } from '@/store/datacenterStore';
 import { Dialog, DialogPortal, DialogOverlay } from '@/components/ui/dialog';
 import { Dialog as DialogPrimitive } from 'radix-ui';
+import { DATACENTER_COUNT, PROVIDER_COUNT, DATA_LAST_UPDATED } from '@/lib/site-stats';
 
 interface AboutModalProps {
   isOpen: boolean;
@@ -14,15 +15,19 @@ interface AboutModalProps {
 export const AboutModal = React.memo(function AboutModal({ isOpen, onClose }: AboutModalProps) {
   const datacenters = useDatacenterStore(state => state.datacenters);
 
-  const totalCount = datacenters.length || 181;
+  const totalCount = datacenters.length || DATACENTER_COUNT;
   const providerCount = datacenters.length > 0
     ? new Set(datacenters.map(dc => dc.provider)).size
-    : 27;
-  const lastUpdated = datacenters[0]?.lastUpdated
-    ? new Date(datacenters[0].lastUpdated).toLocaleDateString('en-US', {
-        month: 'long', day: 'numeric', year: 'numeric'
-      })
-    : 'Syncing…';
+    : PROVIDER_COUNT;
+  // Only a subset of entries carry `lastUpdated`, so take the most recent across
+  // the dataset (falling back to the build-time constant) instead of entry [0].
+  const latestUpdate = datacenters.reduce(
+    (latest, dc) => (dc.lastUpdated && dc.lastUpdated > latest ? dc.lastUpdated : latest),
+    DATA_LAST_UPDATED as string
+  );
+  const lastUpdated = new Date(latestUpdate).toLocaleDateString('en-US', {
+    month: 'long', day: 'numeric', year: 'numeric'
+  });
 
   const features = [
     `${totalCount} datacenter locations`,

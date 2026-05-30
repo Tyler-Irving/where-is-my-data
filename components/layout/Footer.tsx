@@ -1,7 +1,8 @@
 import React from 'react';
+import { DATA_LAST_UPDATED } from '@/lib/site-stats';
 
 export function Footer() {
-  const lastUpdated = '2026-02-20';
+  const lastUpdated = DATA_LAST_UPDATED;
   const githubUrl = 'https://github.com/Tyler-Irving/where-is-my-data';
 
   return (
