@@ -31,7 +31,7 @@ export function CostCalculator({ isOpen, onClose }: CostCalculatorProps) {
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <DialogPortal>
           <DialogOverlay className="backdrop-blur-sm" />
-          <DialogPrimitive.Content className="fixed inset-x-0 bottom-0 sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 z-50 w-full sm:max-w-4xl bg-[#0a0a0a] border border-white/[0.10] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col items-center justify-center py-16 gap-4 outline-none focus:outline-none">
+          <DialogPrimitive.Content aria-label="Cost Calculator" className="fixed inset-x-0 bottom-0 sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 z-50 w-full sm:max-w-4xl bg-[#0a0a0a] border border-white/[0.10] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col items-center justify-center py-16 gap-4 outline-none focus:outline-none">
             <button onClick={onClose} className="absolute top-4 right-4 w-8 h-8 rounded-xl flex items-center justify-center text-white/35 hover:text-white hover:bg-white/[0.08] transition-all" aria-label="Close">
               <X className="h-4 w-4" />
             </button>
@@ -66,6 +66,7 @@ export function CostCalculator({ isOpen, onClose }: CostCalculatorProps) {
       <DialogPortal>
         <DialogOverlay className="backdrop-blur-sm" />
         <DialogPrimitive.Content
+          aria-labelledby="cost-calculator-title"
           className="fixed inset-x-0 bottom-0 sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 z-50 w-full sm:max-w-4xl max-h-[92vh] sm:max-h-[90vh] overflow-hidden bg-[#0a0a0a] border border-white/[0.10] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:zoom-out-95 duration-200 outline-none focus:outline-none"
         >
           {/* Header */}
@@ -75,7 +76,7 @@ export function CostCalculator({ isOpen, onClose }: CostCalculatorProps) {
                 <Calculator className="h-4 w-4 text-[#00D084]" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-white">Cost Calculator</h2>
+                <h2 id="cost-calculator-title" className="text-base font-bold text-white">Cost Calculator</h2>
                 <p className="text-xs text-white/35">
                   {activeCountry ? `Showing ${activeCountry} regions` : 'Estimate costs across cloud regions'}
                 </p>
