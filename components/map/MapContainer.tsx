@@ -6,7 +6,6 @@ import { useMapStore, COUNTRY_CONFIGS, _setMapInstance } from '@/store/mapStore'
 import { CountrySwitcher } from './CountrySwitcher';
 import { useDatacenterStore } from '@/store/datacenterStore';
 import { useFilterStore } from '@/store/filterStore';
-import { mockDatacenters } from '@/lib/data/mockDatacenters';
 import { DatacenterMarkers } from './DatacenterMarkers';
 import { MapControls } from './MapControls';
 import { LatencyLines } from '@/components/latency/LatencyLines';
@@ -14,7 +13,7 @@ import { Datacenter } from '@/types/datacenter';
 import { getProviderColor } from '@/lib/utils/providerColors';
 import { getDisplayColor } from '@/lib/utils/colorBrightness';
 import { filterDatacenters } from '@/lib/utils/filterDatacenters';
-import { usePricingStore } from '@/store/pricingStore';
+import { useLatencyRoutes } from '@/hooks/useLatencyRoutes';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
@@ -52,11 +51,12 @@ export const MapContainer = React.memo(function MapContainer() {
   const { viewport, setViewport, activeCountry } = useMapStore();
   const countryConfig = COUNTRY_CONFIGS[activeCountry] ?? COUNTRY_CONFIGS['US'];
   const mapRef = useRef<MapRef>(null);
-  const { datacenters, setDatacenters } = useDatacenterStore();
+  const { datacenters, isLoading } = useDatacenterStore();
   const { providers, providerTypes, countries, capacityRange, pueRange, renewableOnly, setCountry } = useFilterStore();
-  const setPricingData = usePricingStore((s) => s.setPricingData);
-  const [isLoading, setIsLoading] = React.useState(true);
   const [hoveredDatacenter, setHoveredDatacenter] = useState<Datacenter | null>(null);
+
+  // Draw on-map latency lines for the current selection.
+  useLatencyRoutes();
 
   const filterCriteria = useMemo(() => ({
     providers, providerTypes, countries, capacityRange, pueRange, renewableOnly,
@@ -69,38 +69,6 @@ export const MapContainer = React.memo(function MapContainer() {
     () => filterDatacenters(datacenters, filterCriteria),
     [datacenters, filterCriteria]
   );
-
-  useEffect(() => {
-    async function fetchDatacenters() {
-      setIsLoading(true);
-      try {
-        const response = await fetch('/api/datacenters');
-        if (!response.ok) throw new Error('Failed to fetch datacenters');
-        const data = await response.json();
-        setDatacenters(data.datacenters);
-      } catch (error) {
-        console.error('Error loading datacenters:', error);
-        setDatacenters(mockDatacenters);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    fetchDatacenters();
-  }, [setDatacenters]);
-
-  useEffect(() => {
-    async function fetchPricing() {
-      try {
-        const res = await fetch('/api/pricing');
-        if (!res.ok) return;
-        const data = await res.json();
-        setPricingData(data.datacenters);
-      } catch {
-        // silent fail — pricing badges render null until data is available
-      }
-    }
-    fetchPricing();
-  }, [setPricingData]);
 
   // H-7: Uses the already-memoized filteredDatacenters instead of calling
   // filterDatacenters() again. This is the second of the two callsites
@@ -120,9 +88,13 @@ export const MapContainer = React.memo(function MapContainer() {
     return { type: 'FeatureCollection' as const, features };
   }, [hoveredDatacenter, filteredDatacenters]);
 
-  // Always-current ref so handleLoad (created once) reads fresh config values.
+  // Always-current ref so handleLoad (created once) and the country-switch effect
+  // read fresh config values. Updated in an effect (not during render); it is
+  // declared before those consumers, so it syncs first on each commit.
   const countryConfigRef = useRef(countryConfig);
-  countryConfigRef.current = countryConfig;
+  useEffect(() => {
+    countryConfigRef.current = countryConfig;
+  });
 
   // Monotonic counter: each country-switch animation gets a unique ID so stale
   // moveend callbacks from interrupted animations are silently discarded.

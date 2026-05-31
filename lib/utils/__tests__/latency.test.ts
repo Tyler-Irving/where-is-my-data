@@ -8,6 +8,7 @@ import {
   formatLatency,
   calculateLatencyBetween,
   createLatencyRoute,
+  buildLatencyRoutes,
   calculateMultiRegionLatency,
 } from '../latency';
 
@@ -169,6 +170,34 @@ describe('createLatencyRoute', () => {
     expect(route.to.lng).toBe(-122.4);
     expect(route.latencyMs).toBe(estimate.estimatedLatencyMs);
     expect(route.color).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+});
+
+describe('buildLatencyRoutes', () => {
+  it('returns an empty array for fewer than 2 datacenters', () => {
+    expect(buildLatencyRoutes([])).toEqual([]);
+    expect(buildLatencyRoutes([makeDC()])).toEqual([]);
+  });
+
+  it('returns one route for 2 datacenters', () => {
+    const routes = buildLatencyRoutes([
+      makeDC({ id: 'a', lat: 39.0, lng: -77.0 }),
+      makeDC({ id: 'b', lat: 37.8, lng: -122.4 }),
+    ]);
+    expect(routes).toHaveLength(1);
+    expect(routes[0].from.lng).toBe(-77.0);
+    expect(routes[0].to.lng).toBe(-122.4);
+    expect(routes[0].latencyMs).toBeGreaterThan(0);
+    expect(routes[0].color).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+
+  it('returns n*(n-1)/2 routes for 3 datacenters', () => {
+    const routes = buildLatencyRoutes([
+      makeDC({ id: 'a', lat: 39.0, lng: -77.0 }),
+      makeDC({ id: 'b', lat: 37.8, lng: -122.4 }),
+      makeDC({ id: 'c', lat: 41.8, lng: -87.6 }),
+    ]);
+    expect(routes).toHaveLength(3);
   });
 });
 

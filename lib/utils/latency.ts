@@ -150,6 +150,21 @@ export function createLatencyRoute(
 }
 
 /**
+ * Build the set of pairwise latency routes for a selection of datacenters,
+ * for drawing on the map. Returns [] for fewer than 2 datacenters.
+ */
+export function buildLatencyRoutes(datacenters: Datacenter[]): LatencyRoute[] {
+  const routes: LatencyRoute[] = [];
+  for (let i = 0; i < datacenters.length; i++) {
+    for (let j = i + 1; j < datacenters.length; j++) {
+      const estimate = calculateLatencyBetween(datacenters[i], datacenters[j]);
+      routes.push(createLatencyRoute(datacenters[i], datacenters[j], estimate));
+    }
+  }
+  return routes;
+}
+
+/**
  * Calculate multi-region latency statistics
  */
 export function calculateMultiRegionLatency(
