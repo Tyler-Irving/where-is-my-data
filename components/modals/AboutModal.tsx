@@ -56,6 +56,7 @@ export const AboutModal = React.memo(function AboutModal({ isOpen, onClose }: Ab
       <DialogPortal>
         <DialogOverlay className="backdrop-blur-sm" />
         <DialogPrimitive.Content
+          aria-labelledby="about-modal-title"
           className="fixed inset-x-0 bottom-0 sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 z-50 w-full sm:max-w-2xl max-h-[92vh] sm:max-h-[90vh] overflow-hidden bg-[#0a0a0a] border border-white/[0.10] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2 sm:data-[state=open]:zoom-in-95 sm:data-[state=closed]:zoom-out-95 duration-200 outline-none focus:outline-none"
         >
           {/* Header */}
@@ -65,7 +66,7 @@ export const AboutModal = React.memo(function AboutModal({ isOpen, onClose }: Ab
                 <Info className="h-4 w-4 text-[#0066FF]" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-white">About This Project</h2>
+                <h2 id="about-modal-title" className="text-base font-bold text-white">About This Project</h2>
                 <p className="text-xs text-white/35">Where Is My Data?</p>
               </div>
             </div>
