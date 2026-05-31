@@ -1,0 +1,11 @@
+# Coalesce git author identities to a single canonical name + email so that
+# `git shortlog`, `git log`, and GitHub's repo "Contributors" list credit all
+# commits to one identity.
+#
+# NOTE: GitHub's *profile* contribution graph keys off the verified emails on
+# your account, NOT this file — so make sure the canonical email below is added
+# and verified at https://github.com/settings/emails for full credit.
+Tyler Irving <tyler.i.developer@gmail.com> <tirving2001@gmail.com>
+Tyler Irving <tyler.i.developer@gmail.com> Tyler-Irving <tirving2001@gmail.com>
+Tyler Irving <tyler.i.developer@gmail.com> <53827194+Tyler-Irving@users.noreply.github.com>
+Tyler Irving <tyler.i.developer@gmail.com> <noreply@anthropic.com>
