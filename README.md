@@ -1,6 +1,6 @@
 # Where Is My Data?
 
-Interactive map of cloud and colocation datacenters. Browse 234+ facilities across AWS, Google Cloud, Azure, Equinix, Meta, Apple, Cloudflare, and 20+ other providers — with latency estimation and cost comparison built in.
+Interactive map of cloud and colocation datacenters. Browse 181 facilities across AWS, Google Cloud, Azure, Equinix, Meta, Apple, Cloudflare, and 35+ other providers — with latency estimation and cost comparison built in.
 
 **Live:** [datacenter-globe.vercel.app](https://datacenter-globe.vercel.app)
 
@@ -9,7 +9,7 @@ Interactive map of cloud and colocation datacenters. Browse 234+ facilities acro
 ## What it does
 
 **Map & Search**
-- 234 datacenters across 27+ cloud, colocation, and edge providers
+- 181 datacenters across 40+ cloud, colocation, and edge providers
 - Real-time search by name, provider, city, or state
 - Filter by provider type, capacity (MW), PUE, and renewable energy status
 - Shareable URLs — any filtered view is bookmarkable and linkable
