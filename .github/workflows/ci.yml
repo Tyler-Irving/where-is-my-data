@@ -30,3 +30,44 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Spins up a real Postgres + PostGIS, applies the Drizzle migrations, seeds
+  # from the JSON, and runs the DB-backed integration tests (guarded on
+  # DATABASE_URL — they no-op in the hermetic `check` job above).
+  db:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: whereismydata
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d whereismydata"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/whereismydata
+      DIRECT_URL: postgres://postgres:postgres@localhost:5432/whereismydata
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Apply migrations (schema + PostGIS)
+        run: npm run db:migrate
+
+      - name: Seed from JSON
+        run: npm run db:seed
+
+      - name: Integration tests (Postgres-backed routes)
+        run: npm test
