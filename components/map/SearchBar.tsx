@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Search, X } from 'lucide-react';
 import { useDatacenterStore } from '@/store/datacenterStore';
-import { useMapStore } from '@/store/mapStore';
+import { useMapStore, flyToLocation } from '@/store/mapStore';
 import type { Datacenter } from '@/types/datacenter';
 
 interface SearchBarProps {
@@ -56,7 +56,9 @@ export const SearchBar = React.memo(function SearchBar({ onSearchResults, onResu
   }, [query]);
 
   const handleSelectResult = useCallback((datacenter: Datacenter) => {
-    setViewport({ longitude: datacenter.lng, latitude: datacenter.lat, zoom: 8, bearing: 0, pitch: 0 });
+    const vp = { longitude: datacenter.lng, latitude: datacenter.lat, zoom: 8, bearing: 0, pitch: 0 };
+    setViewport(vp);
+    flyToLocation(vp); // Map is uncontrolled; must navigate imperatively (mirrors useUrlSync)
     selectDatacenter(datacenter.id);
     setQuery('');
     setShowResults(false);
