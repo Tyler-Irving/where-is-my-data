@@ -75,9 +75,10 @@ export const datacenters = pgTable('datacenters', {
 });
 
 export const pricing = pgTable('pricing', {
-  datacenterId: text('datacenter_id')
-    .primaryKey()
-    .references(() => datacenters.id, { onDelete: 'cascade' }),
+  // Logical (not DB-enforced) reference to datacenters.id. The seed pricing set
+  // includes cloud regions (e.g. aws-eu-central-1) that aren't present as map
+  // facilities in datacenters, so a hard FK would reject faithful data.
+  datacenterId: text('datacenter_id').primaryKey(),
   provider: text('provider'),
   region: text('region'),
   displayName: text('display_name'),
