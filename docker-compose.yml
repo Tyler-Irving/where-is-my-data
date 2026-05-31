@@ -1,0 +1,30 @@
+# Local Postgres + PostGIS for development, matching Supabase's Postgres 17.
+#
+#   docker compose up -d
+#   DATABASE_URL=postgres://postgres:postgres@localhost:5432/whereismydata \
+#   DIRECT_URL=postgres://postgres:postgres@localhost:5432/whereismydata \
+#     npm run db:migrate && npm run db:seed
+#
+# The postgis/postgis image ships the PostGIS extension; 0001_postgis.sql still
+# runs `CREATE EXTENSION IF NOT EXISTS postgis` so the same migrations apply to a
+# vanilla Supabase database too.
+services:
+  db:
+    image: postgis/postgis:17-3.4
+    container_name: wimd-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: whereismydata
+    ports:
+      - '5432:5432'
+    volumes:
+      - wimd-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d whereismydata']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  wimd-pgdata:

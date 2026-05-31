@@ -25,10 +25,11 @@ Interactive map of cloud and colocation datacenters. Browse 181 facilities acros
 ## Tech stack
 
 - **Next.js 16** (App Router) + **React 19** + **TypeScript** (strict)
+- **Postgres + PostGIS** data tier (Supabase) with **Drizzle ORM** + SQL migrations
 - **Mapbox GL JS 3** + **react-map-gl 8** for map rendering
 - **Zustand 5** for state management (7 stores)
 - **Tailwind CSS 4**
-- **Vitest 3** for unit tests
+- **Vitest 3** for unit + DB-integration tests
 - Deployed on **Vercel** (auto-deploy from `master`)
 
 ---
@@ -68,6 +69,72 @@ npm run typecheck    # TypeScript check
 
 ---
 
+## Data tier (Postgres + PostGIS)
+
+The datacenter, provider, and pricing data is served from **Postgres** (Supabase in
+production, local Docker in dev) through **Drizzle ORM**. The `lib/data/*.json` files
+are the source of truth the ETL writes; `db/loadFromJson.ts` upserts them into the
+database, which is the queryable serving layer. If no database is configured (or a
+query fails) the API routes transparently fall back to the bundled JSON, so the app
+always runs.
+
+**Schema** (`db/schema.ts`)
+
+```
+providers                 datacenters                         pricing
+──────────                ──────────────────────────          ──────────────────────────
+id (PK)                   id (PK)                             datacenter_id (PK)·──┐
+name                      provider ──────────────────┐        provider              │ logical
+full_name                 provider_type              │ name   region                │ ref to
+type                      lat, lng                   └─(by name)                     │ datacenters.id
+color, text_color         geom geography(Point,4326)  ◀ GiST  compute/storage/       │ (not FK-
+website, logo_url         capacity_mw, pue, renewable        dataTransfer/database   │  enforced)
+                          country, region, certs[]            total_baseline_monthly │
+                          peering_db_id, net/ix/carrier       notes      ◀───────────┘
+                          metadata_extra (jsonb)
+```
+
+`geom` is a **stored generated column** derived from `lng`/`lat`, indexed with GiST —
+so the loader only writes coordinates and the spatial point is maintained automatically.
+
+**Query API** — `GET /api/datacenters` supports attribute filters, pagination, and
+PostGIS spatial queries (with no params it returns the full set in the legacy shape):
+
+```bash
+# attribute filters (comma-separated lists)
+curl '/api/datacenters?country=DE'
+curl '/api/datacenters?provider=AWS,GCP&type=hyperscale-cloud'
+curl '/api/datacenters?renewable=true&minPue=1.0&maxPue=1.2'
+
+# pagination (response includes `total` for the full filtered count)
+curl '/api/datacenters?limit=25&offset=50'
+
+# spatial: everything within 50 km of Ashburn, VA  (ST_DWithin, radius in km)
+curl '/api/datacenters?near=39.0438,-77.4874&radius=50'
+
+# spatial: map-viewport bounding box  (west,south,east,north — the && operator)
+curl '/api/datacenters?bbox=5.0,46.5,16.0,56.0'
+```
+
+Query params are validated with **Zod** at the route boundary (invalid input → `400`).
+
+**Local development**
+
+```bash
+docker compose up -d                       # Postgres + PostGIS on :5432
+# DATABASE_URL / DIRECT_URL → see .env.example
+npm run db:migrate                         # apply schema + PostGIS migrations
+npm run db:seed                            # load lib/data/*.json into Postgres
+npm run db:studio                          # browse the data (Drizzle Studio)
+
+DATABASE_URL=... npm test                  # also runs the DB-integration tests
+```
+
+CI provisions a real Postgres + PostGIS service container and runs the migrate → seed
+→ integration-test flow on every PR (see `.github/workflows/ci.yml`).
+
+---
+
 ## Syncing PeeringDB data
 
 The `scripts/sync-peeringdb.mjs` script enriches colocation and tech-giant facilities with PeeringDB metadata (network count, IX count, carrier count, address). It can also discover new notable facilities not already in the dataset.
@@ -77,7 +144,8 @@ node scripts/sync-peeringdb.mjs              # Sync US facilities (default)
 node scripts/sync-peeringdb.mjs --country DE # Sync a specific country
 ```
 
-Requires `PEERING_DB_KEY` in `.env.local`.
+Requires `PEERING_DB_KEY` in `.env.local`. The sync writes the enriched dataset back to
+`lib/data/datacenters.json`; run `npm run db:seed` afterwards to push it into Postgres.
 
 ---
 
@@ -86,7 +154,13 @@ Requires `PEERING_DB_KEY` in `.env.local`.
 ```
 app/
   page.tsx                    # Root page
-  api/datacenters/route.ts    # GET /api/datacenters
+  api/datacenters/route.ts    # GET /api/datacenters (Postgres-backed, spatial)
+  api/pricing/route.ts        # GET /api/pricing (Postgres-backed)
+db/
+  schema.ts                   # Drizzle schema (providers, datacenters, pricing)
+  index.ts                    # Drizzle client (postgres.js)
+  loadFromJson.ts             # JSON -> Postgres seed/ETL loader
+  migrations/                 # SQL migrations incl. 0001_postgis (geom + GiST)
 components/
   map/        MapContainer, DatacenterMarkers, FilterBar, SearchBar, MapControls, MapLegend
   latency/    LatencyCalculator, LatencyBadge, LatencyLines
@@ -94,7 +168,8 @@ components/
   comparison/ ComparisonFooter, DatacenterThumbnail
   modals/     ComparisonModal, AboutModal, KeyboardShortcutsModal
 lib/
-  data/       datacenters.json, providers.json, pricing.json
+  data/       datacenters.json, providers.json, pricing.json (seed + fallback)
+  api/        datacenterQuery.ts (Zod parsing + Drizzle/PostGIS where-builder)
   utils/      latency.ts, pricing.ts, filterDatacenters.ts, providerColors.ts
 store/        datacenterStore, filterStore, mapStore, comparisonStore,
               latencyStore, pricingStore
