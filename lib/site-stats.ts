@@ -11,11 +11,11 @@
 export const DATACENTER_COUNT = 181;
 
 /**
- * Floor for the number of distinct operators in the dataset (currently 43).
- * Rendered as `${PROVIDER_COUNT}+` so the marketing copy stays true as the
- * long tail of regional colocation providers grows.
+ * Number of distinct operators in lib/data/datacenters.json (currently 43).
+ * Used only as the no-data-yet fallback; the live UI computes the exact count
+ * from the loaded dataset. Keep in sync on each data sync.
  */
-export const PROVIDER_COUNT = 40;
+export const PROVIDER_COUNT = 43;
 
 /** Most recent `lastUpdated` across the dataset (ISO date). */
 export const DATA_LAST_UPDATED = '2026-02-22';

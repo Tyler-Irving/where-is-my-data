@@ -4,6 +4,19 @@ Interactive map of cloud and colocation datacenters. Browse 181 facilities acros
 
 **Live:** [datacenter-globe.vercel.app](https://datacenter-globe.vercel.app)
 
+<!-- SCREENSHOTS: add captures to docs/ (see docs/README.md for the shot list),
+     then uncomment this block.
+
+## Screenshots
+
+| Map & filters | Compare & latency |
+| --- | --- |
+| ![Datacenter map](docs/screenshot-map.png) | ![Comparison & latency](docs/screenshot-compare.png) |
+
+![Demo](docs/demo.gif)
+
+-->
+
 ---
 
 ## What it does
@@ -17,7 +30,7 @@ Interactive map of cloud and colocation datacenters. Browse 181 facilities acros
 **Compare & Analyze**
 - Side-by-side comparison of up to 3 datacenters
 - Latency calculator between any two selected facilities (Haversine + routing overhead model)
-- Cost estimator for 11 AWS, GCP, and Azure regions (compute, storage, transfer, database)
+- Cost estimator across 33 AWS, GCP, and Azure regions (compute, storage, transfer, database)
 - Export filtered results as CSV or JSON
 
 ---
@@ -27,10 +40,31 @@ Interactive map of cloud and colocation datacenters. Browse 181 facilities acros
 - **Next.js 16** (App Router) + **React 19** + **TypeScript** (strict)
 - **Postgres + PostGIS** data tier (Supabase) with **Drizzle ORM** + SQL migrations
 - **Mapbox GL JS 3** + **react-map-gl 8** for map rendering
-- **Zustand 5** for state management (7 stores)
+- **Zustand 5** for state management (6 stores)
 - **Tailwind CSS 4**
 - **Vitest 3** for unit + DB-integration tests
 - Deployed on **Vercel** (auto-deploy from `master`)
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U["Browser<br/>Next.js 16 · React 19 · Zustand"] -->|"filters · bbox · near/radius"| API["GET /api/datacenters<br/>Zod-validated boundary"]
+    API -->|valid| Q["buildWhere → Drizzle SQL<br/>ST_DWithin · &amp;&amp; bbox envelope"]
+    API -->|invalid input| E["400 Bad Request"]
+    Q --> PG[("Postgres + PostGIS<br/>geom geography(Point,4326) · GiST")]
+    PG -->|rows| API
+    Q -. "DB error / not configured" .-> FB["Static JSON fallback<br/>lib/data/*.json"]
+    FB -.-> API
+    API -->|"legacy-shape JSON"| U
+```
+
+Requests are validated at the boundary (bad input → `400`), while infrastructure
+failures degrade **transparently to bundled JSON** — so the deployed app never
+hard-fails. Spatial filters run as parameterized PostGIS queries against a
+GiST-indexed generated geography column (see the schema below).
 
 ---
 
@@ -135,17 +169,31 @@ CI provisions a real Postgres + PostGIS service container and runs the migrate �
 
 ---
 
-## Syncing PeeringDB data
+## Data sync (ETL)
 
-The `scripts/sync-peeringdb.mjs` script enriches colocation and tech-giant facilities with PeeringDB metadata (network count, IX count, carrier count, address). It can also discover new notable facilities not already in the dataset.
+Two scripts maintain `lib/data/datacenters.json`, the source of truth the DB seeds from.
+After either sync, run `npm run db:seed` to push the changes into Postgres.
+
+**PeeringDB enrichment** — `scripts/sync-peeringdb.mjs` (alias: `npm run sync`) enriches
+colocation and tech-giant facilities with PeeringDB metadata (network count, IX count,
+carrier count, address) via fuzzy name/city entity resolution, and can discover new
+notable facilities not already in the dataset.
 
 ```bash
-node scripts/sync-peeringdb.mjs              # Sync US facilities (default)
+npm run sync                                 # Sync US facilities (default)
 node scripts/sync-peeringdb.mjs --country DE # Sync a specific country
 ```
 
-Requires `PEERING_DB_KEY` in `.env.local`. The sync writes the enriched dataset back to
-`lib/data/datacenters.json`; run `npm run db:seed` afterwards to push it into Postgres.
+Requires `PEERING_DB_KEY` in `.env.local`.
+
+**Cloud region coordinates** — `scripts/sync-providers.mjs` refreshes AWS/GCP/Azure region
+lat/lng (AWS & Azure from maintained coordinate maps; GCP fetched live from Google's
+public `locations.json`), updating existing entries and adding any missing regions.
+
+```bash
+node scripts/sync-providers.mjs                       # all three providers
+node scripts/sync-providers.mjs --providers gcp,azure # a subset
+```
 
 ---
 
@@ -162,8 +210,9 @@ db/
   loadFromJson.ts             # JSON -> Postgres seed/ETL loader
   migrations/                 # SQL migrations incl. 0001_postgis (geom + GiST)
 components/
-  map/        MapContainer, DatacenterMarkers, FilterBar, SearchBar, MapControls, MapLegend
-  latency/    LatencyCalculator, LatencyBadge, LatencyLines
+  map/        MapContainer, DatacenterMarkers, DatacenterTooltip, FilterBar, SearchBar,
+              MapControls, CountrySwitcher, ExportButton, ShareButton
+  latency/    LatencyCalculator, LatencyBadge, LatencyLines, LatencyFooter
   pricing/    CostCalculator, PricingBadge
   comparison/ ComparisonFooter, DatacenterThumbnail
   modals/     ComparisonModal, AboutModal, KeyboardShortcutsModal
@@ -172,10 +221,10 @@ lib/
   api/        datacenterQuery.ts (Zod parsing + Drizzle/PostGIS where-builder)
   utils/      latency.ts, pricing.ts, filterDatacenters.ts, providerColors.ts
 store/        datacenterStore, filterStore, mapStore, comparisonStore,
-              latencyStore, pricingStore
-hooks/        useUrlSync.ts
+              latencyStore, pricingStore   (6 stores)
+hooks/        useUrlSync, useDatacenterData, useLatencyRoutes, useSelectCountry
 types/        datacenter.ts, latency.ts, pricing.ts
-scripts/      sync-peeringdb.mjs
+scripts/      sync-peeringdb.mjs, sync-providers.mjs
 ```
 
 ---
